@@ -1,0 +1,13 @@
+[
+  { "id": "chou", "name": "Chou", "role": "Fighter" },
+  { "id": "ling", "name": "Ling", "role": "Assassin" },
+  { "id": "fanny", "name": "Fanny", "role": "Assassin" },
+  { "id": "lancelot", "name": "Lancelot", "role": "Assassin" },
+  { "id": "hayabusa", "name": "Hayabusa", "role": "Assassin" },
+  { "id": "kagura", "name": "Kagura", "role": "Mage" },
+  { "id": "beatrix", "name": "Beatrix", "role": "Marksman" },
+  { "id": "tigreal", "name": "Tigreal", "role": "Tank" },
+  { "id": "franco", "name": "Franco", "role": "Tank" },
+  { "id": "phoveus", "name": "Phoveus", "role": "Fighter" },
+  { "id": "brody", "name": "Brody", "role": "Marksman" }
+]
