@@ -26,25 +26,30 @@ export default async function handler(req, res) {
   }
 
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${apiKey}`;
     
+    // Set timeout to 7.5s to prevent Vercel 10s Serverless timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 7500);
+
     const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: "Lu adalah seorang pelatih profesional Mobile Legends: Bang Bang (MLBB). Kasih saran taktis yang pendek, padat, dan jelas. Gunakan bahasa gaul gamer Indonesia (misal: 'mukil', 'core', 'roamer', 'TB-in'). Jangan kasih markdown atau format yang terlalu ribet, pakai kalimat ngobrol biasa aja." }]
-        },
         contents: [
-          { role: 'user', parts: [{ text: prompt }] }
+          { role: 'user', parts: [{ text: "Sebagai Pelatih pro Mobile Legends (Gunakan bahasa gaul gamer indo, ngobrol santai, padat & jelas, tanpa markdown ribet):\n\nPertanyaan: " + prompt }] }
         ],
         generationConfig: {
-          maxOutputTokens: 300
+          maxOutputTokens: 300,
+          temperature: 0.7
         }
-      })
+      }),
+      signal: controller.signal
     });
+    
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       const errorData = await response.text();
