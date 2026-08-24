@@ -4,7 +4,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  // Menggunakan Gemini API Key
+  const apiKey = process.env.GEMINI_API_KEY;
   const { prompt, type } = req.body;
 
   // --- HYBRID FALLBACK ---
@@ -28,33 +29,37 @@ export default async function handler(req, res) {
     return res.status(200).json({ response: mockResponse, isMock: true });
   }
 
-  // --- REAL CLAUDE API INTEGRATION ---
+  // --- REAL GOOGLE GEMINI API INTEGRATION ---
   try {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+    // Memakai model gemini-1.5-flash yang super cepat
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+    
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'claude-3-haiku-20240307', // Pake Haiku biar cepet responnya
-        max_tokens: 300,
-        system: "Lu adalah seorang pelatih profesional Mobile Legends: Bang Bang (MLBB). Kasih saran taktis yang pendek, padat, dan jelas. Gunakan bahasa gaul gamer Indonesia (misal: 'mukil', 'core', 'roamer', 'TB-in').",
-        messages: [
-          { role: 'user', content: prompt }
-        ]
+        systemInstruction: {
+          parts: [{ text: "Lu adalah seorang pelatih profesional Mobile Legends: Bang Bang (MLBB). Kasih saran taktis yang pendek, padat, dan jelas. Gunakan bahasa gaul gamer Indonesia (misal: 'mukil', 'core', 'roamer', 'TB-in'). Jangan kasih markdown atau format yang terlalu ribet, pakai kalimat ngobrol biasa aja." }]
+        },
+        contents: [
+          { role: 'user', parts: [{ text: prompt }] }
+        ],
+        generationConfig: {
+          maxOutputTokens: 300
+        }
       })
     });
 
     if (!response.ok) {
       const errorData = await response.text();
-      console.error('Anthropic API Error:', errorData);
-      return res.status(500).json({ error: 'Gagal menghubungi AI.' });
+      console.error('Gemini API Error:', errorData);
+      return res.status(500).json({ error: 'Gagal menghubungi AI Google.' });
     }
 
     const data = await response.json();
-    const aiText = data.content?.[0]?.text || "Waduh, otak coach lagi error nih bro.";
+    const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Waduh, otak coach lagi error nih bro.";
     
     return res.status(200).json({ response: aiText, isMock: false });
   } catch (error) {
