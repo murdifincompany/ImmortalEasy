@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { getCoachAdvice } from '../utils/aiClient';
 
 export default function MatchReview() {
   const [result, setResult] = useState('menang');
@@ -9,6 +10,7 @@ export default function MatchReview() {
   const [a, setA] = useState(0);
   const [note, setNote] = useState('');
   const [history, setHistory] = useState([]);
+  const [evaluation, setEvaluation] = useState('');
 
   useEffect(() => {
     const saved = localStorage.getItem('immortal_history');
@@ -17,9 +19,14 @@ export default function MatchReview() {
     }
   }, []);
 
-  const handleReview = () => {
+  const handleReview = async () => {
     setAnalyzed(true);
+    setEvaluation('Lagi dianalisa sama Coach...');
     
+    const prompt = `Match result: ${result}, KDA: ${k}/${d}/${a}. Note: ${note}`;
+    const aiResponse = await getCoachAdvice('review', prompt);
+    setEvaluation(aiResponse);
+
     // Save to history
     const newEntry = {
       id: Date.now(),
@@ -139,15 +146,8 @@ export default function MatchReview() {
           
           <div style={{ marginBottom: '20px' }}>
             <div className="section-title" style={{ fontSize: '0.65rem' }}>EVALUASI</div>
-            <p style={{ fontSize: '0.95rem' }}>
-              Solid game, bro. KDA {k}/{d}/{a} itu {result === 'menang' ? 'mantap buat ngebawa tim' : 'kurang maksimal di teamfight'}.
-            </p>
-          </div>
-          
-          <div style={{ marginBottom: '20px' }}>
-            <div className="section-title" style={{ fontSize: '0.65rem' }}>AREA PERBAIKAN</div>
-            <p style={{ fontSize: '0.95rem' }}>
-              Coba lebih aware sama minimap. Kalau ada lane kosong dan lawan hilang, langsung ping retreat dan rotate.
+            <p style={{ fontSize: '0.95rem', whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
+              {evaluation}
             </p>
           </div>
         </div>

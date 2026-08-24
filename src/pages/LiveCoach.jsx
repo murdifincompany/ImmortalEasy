@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
+import { getCoachAdvice } from '../utils/aiClient';
 
 export default function LiveCoach() {
   const [situation, setSituation] = useState('');
@@ -14,7 +15,7 @@ export default function LiveCoach() {
     "Kena split push terus"
   ];
 
-  const handleSend = (text) => {
+  const handleSend = async (text) => {
     const userMsg = text || situation;
     if (!userMsg.trim()) return;
 
@@ -23,21 +24,10 @@ export default function LiveCoach() {
     setSituation('');
     setIsTyping(true);
 
-    // Simulate AI response
-    setTimeout(() => {
-      let aiResponse = "Lagi mikir keras... yang jelas jangan mukil dulu, fokus objektif turret atau lord.";
-      
-      if (userMsg.toLowerCase().includes('gold')) {
-        aiResponse = "Tahan nafsu war. Mending freeze lane atau farming nyolong jungle musuh. Tunggu core lu dapet 2 item core dulu.";
-      } else if (userMsg.toLowerCase().includes('lord')) {
-        aiResponse = "Pastiin roamer lu buka vision di area bush sungai. Jangan asal maju, tunggu jungler musuh kepancing buang skill retri.";
-      } else if (userMsg.toLowerCase().includes('split push')) {
-        aiResponse = "Tugasin fighter/assassin lu yang clear wave paling cepet buat nahan. Sisanya 4 orang paksa war atau ambil objektif lain.";
-      }
-
-      setMessages(prev => [...prev, { sender: 'coach', text: aiResponse }]);
-      setIsTyping(false);
-    }, 1500);
+    const aiResponse = await getCoachAdvice('live', userMsg);
+    
+    setMessages(prev => [...prev, { sender: 'coach', text: aiResponse }]);
+    setIsTyping(false);
   };
 
   return (

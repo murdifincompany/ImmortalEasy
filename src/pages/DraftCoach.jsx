@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, Search } from 'lucide-react';
 import heroesData from '../data/heroes.json';
+import { getCoachAdvice } from '../utils/aiClient';
 
 export default function DraftCoach() {
   const [allyTeam, setAllyTeam] = useState([null, null, null, null, null]);
@@ -12,6 +13,8 @@ export default function DraftCoach() {
   const [activeFilter, setActiveFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [analyzed, setAnalyzed] = useState(false);
+  const [evaluation, setEvaluation] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const roles = ['Tank', 'Fighter', 'Assassin', 'Mage', 'Marksman', 'Support'];
 
@@ -50,6 +53,21 @@ export default function DraftCoach() {
   }, [activeFilter, searchQuery]);
 
   const hasSelectedAny = allyTeam.some(h => h !== null) || enemyTeam.some(h => h !== null);
+
+  const handleAnalyze = async () => {
+    setAnalyzed(true);
+    setIsAnalyzing(true);
+    setEvaluation('Coach lagi merhatiin draft...');
+
+    const allyNames = allyTeam.map(id => getHeroName(id) || 'Kosong').join(', ');
+    const enemyNames = enemyTeam.map(id => getHeroName(id) || 'Kosong').join(', ');
+    
+    const prompt = `Tim gw: ${allyNames}. Tim musuh: ${enemyNames}. Tolong analisa kelemahan & kelebihan draft ini, dan saran pick/ban.`;
+    
+    const aiResponse = await getCoachAdvice('draft', prompt);
+    setEvaluation(aiResponse);
+    setIsAnalyzing(false);
+  };
 
   return (
     <div className="draft-container">
@@ -185,7 +203,7 @@ export default function DraftCoach() {
         })}
       </div>
 
-      <button className="btn-primary" onClick={() => setAnalyzed(true)} disabled={!hasSelectedAny} style={{ marginBottom: '24px', opacity: !hasSelectedAny ? 0.5 : 1 }}>
+      <button className="btn-primary" onClick={handleAnalyze} disabled={!hasSelectedAny || isAnalyzing} style={{ marginBottom: '24px', opacity: (!hasSelectedAny || isAnalyzing) ? 0.5 : 1 }}>
         Analisa Draft
       </button>
 
@@ -194,23 +212,9 @@ export default function DraftCoach() {
           <div className="section-title">COACH IMMORTALEASY BILANG:</div>
           
           <div style={{ marginBottom: '20px' }}>
-            <div className="section-title" style={{ fontSize: '0.65rem' }}>SARAN PICK</div>
-            <p style={{ fontSize: '0.95rem' }}>
-              Berdasarkan draft sekarang, prioritas pick hero dengan mobilitas tinggi buat counter rotasi musuh.
-            </p>
-          </div>
-          
-          <div style={{ marginBottom: '20px' }}>
-            <div className="section-title" style={{ fontSize: '0.65rem' }}>SINERGI TIM</div>
-            <p style={{ fontSize: '0.95rem' }}>
-              Sinergi tim lu cukup balance antara burst dan CC. Pastiin aja ada hero yang bisa buka map.
-            </p>
-          </div>
-          
-          <div style={{ marginBottom: '20px' }}>
-            <div className="section-title" style={{ fontSize: '0.65rem' }}>ROLE KOSONG</div>
-            <p style={{ fontSize: '0.95rem' }}>
-              Kalo ada slot kosong, pastiin ambil roamer dengan darah tebal buat inisiasi.
+            <div className="section-title" style={{ fontSize: '0.65rem' }}>EVALUASI DRAFT</div>
+            <p style={{ fontSize: '0.95rem', whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
+              {evaluation}
             </p>
           </div>
         </div>
