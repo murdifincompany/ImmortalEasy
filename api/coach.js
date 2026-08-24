@@ -54,6 +54,12 @@ export default async function handler(req, res) {
     if (!response.ok) {
       const errorData = await response.text();
       console.error('Gemini API Error:', errorData);
+      
+      // Deteksi limit API Google (biasanya status 429)
+      if (response.status === 429) {
+        return res.status(429).json({ error: 'Rate Limit', details: errorData });
+      }
+      
       return res.status(500).json({ error: 'Gagal menghubungi AI Google.', details: errorData });
     }
 
