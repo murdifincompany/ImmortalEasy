@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, Search } from 'lucide-react';
 import heroesData from '../data/heroes.json';
-import { getCoachAdvice } from '../utils/aiClient';
+import { getCoachAdvice, getRemainingQuota, DAILY_LIMIT } from '../utils/aiClient';
 
 export default function DraftCoach() {
   const [allyTeam, setAllyTeam] = useState([null, null, null, null, null]);
@@ -15,6 +15,11 @@ export default function DraftCoach() {
   const [analyzed, setAnalyzed] = useState(false);
   const [evaluation, setEvaluation] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [quota, setQuota] = useState(DAILY_LIMIT);
+
+  useMemo(() => {
+    setQuota(getRemainingQuota());
+  }, []);
 
   const roles = ['Tank', 'Fighter', 'Assassin', 'Mage', 'Marksman', 'Support'];
 
@@ -67,18 +72,24 @@ export default function DraftCoach() {
     const aiResponse = await getCoachAdvice('draft', prompt);
     setEvaluation(aiResponse);
     setIsAnalyzing(false);
+    setQuota(getRemainingQuota());
   };
 
   return (
     <div className="draft-container">
-      <header className="header" style={{ padding: '20px 0', marginBottom: '10px' }}>
+      <header className="header" style={{ padding: '20px 0', marginBottom: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.2rem', fontWeight: 'bold' }}>
           <ChevronLeft size={24} />
           Draft Coach
         </Link>
-        <div className="header-subtitle" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <div style={{ width: '6px', height: '6px', backgroundColor: '#fff' }}></div>
-          SYS.LIVE
+        <div className="header-subtitle" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ fontSize: '0.75rem', color: quota <= 3 ? '#ff4444' : 'var(--text-muted)', border: '1px solid var(--border-color)', padding: '2px 8px', borderRadius: '12px', fontWeight: 'bold' }}>
+            ⚡ {quota}/{DAILY_LIMIT}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div style={{ width: '6px', height: '6px', backgroundColor: '#fff' }}></div>
+            SYS.LIVE
+          </div>
         </div>
       </header>
 

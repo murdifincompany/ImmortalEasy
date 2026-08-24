@@ -1,5 +1,36 @@
 // Fungsi pembantu untuk memanggil Vercel Serverless Function atau mock lokal
+
+export const DAILY_LIMIT = 15;
+
+export function getRemainingQuota() {
+  const today = new Date().toISOString().split('T')[0];
+  const usageStr = localStorage.getItem('ai_quota_usage');
+  let usage = usageStr ? JSON.parse(usageStr) : { date: today, count: 0 };
+  
+  if (usage.date !== today) {
+    usage = { date: today, count: 0 };
+  }
+  
+  return Math.max(0, DAILY_LIMIT - usage.count);
+}
+
+export function decrementQuota() {
+  const today = new Date().toISOString().split('T')[0];
+  const usageStr = localStorage.getItem('ai_quota_usage');
+  let usage = usageStr ? JSON.parse(usageStr) : { date: today, count: 0 };
+  
+  if (usage.date !== today) {
+    usage = { date: today, count: 0 };
+  }
+  
+  usage.count += 1;
+  localStorage.setItem('ai_quota_usage', JSON.stringify(usage));
+}
 export async function getCoachAdvice(type, prompt) {
+  if (getRemainingQuota() <= 0) {
+    return "Sabar bro, kuota harian lu (15x chat) udah abis. Besok balik lagi ya buat lanjut ngobrol!";
+  }
+
   try {
     // Mencoba hit ke backend Vercel
     const res = await fetch('/api/coach', {
@@ -9,6 +40,7 @@ export async function getCoachAdvice(type, prompt) {
     });
 
     if (res.ok) {
+      decrementQuota();
       const data = await res.json();
       return data.response;
     }

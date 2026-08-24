@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
-import { getCoachAdvice } from '../utils/aiClient';
+import { getCoachAdvice, getRemainingQuota, DAILY_LIMIT } from '../utils/aiClient';
 
 export default function LiveCoach() {
   const [situation, setSituation] = useState('');
   const [messages, setMessages] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
+  const [quota, setQuota] = useState(DAILY_LIMIT);
+
+  // Initialize quota
+  useState(() => {
+    setQuota(getRemainingQuota());
+  }, []);
 
   const quickSituations = [
     "Kalah gold di early",
@@ -28,18 +34,24 @@ export default function LiveCoach() {
     
     setMessages(prev => [...prev, { sender: 'coach', text: aiResponse }]);
     setIsTyping(false);
+    setQuota(getRemainingQuota());
   };
 
   return (
     <div className="live-container" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - var(--nav-height) - 40px)' }}>
-      <header className="header" style={{ padding: '20px 0', marginBottom: '10px', flexShrink: 0 }}>
+      <header className="header" style={{ padding: '20px 0', marginBottom: '10px', flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.2rem', fontWeight: 'bold' }}>
           <ChevronLeft size={24} />
           Live Coach
         </Link>
-        <div className="header-subtitle" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <div style={{ width: '6px', height: '6px', backgroundColor: '#fff' }}></div>
-          SYS.LIVE
+        <div className="header-subtitle" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ fontSize: '0.75rem', color: quota <= 3 ? '#ff4444' : 'var(--text-muted)', border: '1px solid var(--border-color)', padding: '2px 8px', borderRadius: '12px', fontWeight: 'bold' }}>
+            ⚡ {quota}/{DAILY_LIMIT}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div style={{ width: '6px', height: '6px', backgroundColor: '#fff' }}></div>
+            SYS.LIVE
+          </div>
         </div>
       </header>
 
