@@ -1,11 +1,14 @@
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
 export default async function handler(req, res) {
   // Hanya menerima method POST
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Menggunakan Gemini API Key
-  const apiKey = process.env.GEMINI_API_KEY;
+  // Menggunakan Gemini API Key (dengan trim untuk jaga-jaga spasi ter-copy)
+  const rawKey = process.env.GEMINI_API_KEY;
+  const apiKey = rawKey ? rawKey.trim() : null;
   const { prompt, type } = req.body;
 
   // --- HYBRID FALLBACK ---
@@ -29,39 +32,20 @@ export default async function handler(req, res) {
     return res.status(200).json({ response: mockResponse, isMock: true });
   }
 
-  // --- REAL GOOGLE GEMINI API INTEGRATION ---
+  // --- REAL GOOGLE GEMINI API INTEGRATION (VIA SDK) ---
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`;
-    
-    const systemPrompt = "Lu adalah seorang pelatih profesional Mobile Legends: Bang Bang (MLBB). Kasih saran taktis yang pendek, padat, dan jelas. Gunakan bahasa gaul gamer Indonesia (misal: 'mukil', 'core', 'roamer', 'TB-in'). Jangan kasih markdown atau format yang terlalu ribet, pakai kalimat ngobrol biasa aja.\n\nPertanyaan User: ";
-
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        contents: [
-          { role: 'user', parts: [{ text: systemPrompt + prompt }] }
-        ],
-        generationConfig: {
-          maxOutputTokens: 300
-        }
-      })
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ 
+      model: "gemini-1.5-flash",
+      systemInstruction: "Lu adalah seorang pelatih profesional Mobile Legends: Bang Bang (MLBB). Kasih saran taktis yang pendek, padat, dan jelas. Gunakan bahasa gaul gamer Indonesia (misal: 'mukil', 'core', 'roamer', 'TB-in'). Jangan kasih markdown atau format yang terlalu ribet, pakai kalimat ngobrol biasa aja."
     });
 
-    if (!response.ok) {
-      const errorData = await response.text();
-      console.error('Gemini API Error:', errorData);
-      return res.status(500).json({ error: 'Gagal menghubungi AI Google.', details: errorData });
-    }
-
-    const data = await response.json();
-    const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Waduh, otak coach lagi error nih bro.";
+    const result = await model.generateContent(prompt);
+    const aiText = result.response.text();
     
     return res.status(200).json({ response: aiText, isMock: false });
   } catch (error) {
-    console.error('Server Error:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    console.error('Gemini SDK Error:', error);
+    return res.status(500).json({ error: 'Gagal menghubungi AI Google.', details: error.message || error.toString() });
   }
 }
