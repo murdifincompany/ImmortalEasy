@@ -12,6 +12,12 @@ export async function getCoachAdvice(type, prompt) {
       const data = await res.json();
       return data.response;
     }
+    
+    if (res.status === 429) {
+      return "Sabar bro, otak coach lagi ngebul karena terlalu banyak chat (Limit API). Tunggu bentar sekitar 1 menit terus coba lagi ya!";
+    }
+    
+    throw new Error(`API Error: ${res.status}`);
     // Jika fetch gagal (misal saat running `npm run dev` lokal dan file /api tidak ada)
     // Akan jatuh ke blok catch di bawah ini
   } catch (err) {
