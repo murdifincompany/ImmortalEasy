@@ -1,18 +1,12 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
-
 export default async function handler(req, res) {
-  // Hanya menerima method POST
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Menggunakan Gemini API Key (dengan trim untuk jaga-jaga spasi ter-copy)
   const rawKey = process.env.GEMINI_API_KEY;
   const apiKey = rawKey ? rawKey.trim() : null;
   const { prompt, type } = req.body;
 
-  // --- HYBRID FALLBACK ---
-  // Jika API Key belum diset di Vercel, kembalikan mock data
   if (!apiKey) {
     let mockResponse = "Lagi mikir keras... yang jelas fokus objektif aja bro.";
     
@@ -27,25 +21,43 @@ export default async function handler(req, res) {
       mockResponse = "[Mock] Makro lu udah oke, tapi mikro mekanik pas teamfight perlu ditingkatin. Jangan mukil ke dalem turret musuh.";
     }
     
-    // Simulasi delay biar terkesan mikir
     await new Promise(r => setTimeout(r, 1000));
     return res.status(200).json({ response: mockResponse, isMock: true });
   }
 
-  // --- REAL GOOGLE GEMINI API INTEGRATION (VIA SDK) ---
   try {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ 
-      model: "gemini-3.7-flash",
-      systemInstruction: "Lu adalah seorang pelatih profesional Mobile Legends: Bang Bang (MLBB). Kasih saran taktis yang pendek, padat, dan jelas. Gunakan bahasa gaul gamer Indonesia (misal: 'mukil', 'core', 'roamer', 'TB-in'). Jangan kasih markdown atau format yang terlalu ribet, pakai kalimat ngobrol biasa aja."
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.7-flash:generateContent?key=${apiKey}`;
+    
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: "Lu adalah seorang pelatih profesional Mobile Legends: Bang Bang (MLBB). Kasih saran taktis yang pendek, padat, dan jelas. Gunakan bahasa gaul gamer Indonesia (misal: 'mukil', 'core', 'roamer', 'TB-in'). Jangan kasih markdown atau format yang terlalu ribet, pakai kalimat ngobrol biasa aja." }]
+        },
+        contents: [
+          { role: 'user', parts: [{ text: prompt }] }
+        ],
+        generationConfig: {
+          maxOutputTokens: 300
+        }
+      })
     });
 
-    const result = await model.generateContent(prompt);
-    const aiText = result.response.text();
+    if (!response.ok) {
+      const errorData = await response.text();
+      console.error('Gemini API Error:', errorData);
+      return res.status(500).json({ error: 'Gagal menghubungi AI Google.', details: errorData });
+    }
+
+    const data = await response.json();
+    const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Waduh, otak coach lagi error nih bro.";
     
     return res.status(200).json({ response: aiText, isMock: false });
   } catch (error) {
-    console.error('Gemini SDK Error:', error);
-    return res.status(500).json({ error: 'Gagal menghubungi AI Google.', details: error.message || error.toString() });
+    console.error('Server Error:', error);
+    return res.status(500).json({ error: 'Internal Server Error', details: error.toString() });
   }
 }
