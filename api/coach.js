@@ -31,20 +31,18 @@ export default async function handler(req, res) {
 
   // --- REAL GOOGLE GEMINI API INTEGRATION ---
   try {
-    // Memakai model gemini-1.5-flash yang super cepat
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`;
     
+    const systemPrompt = "Lu adalah seorang pelatih profesional Mobile Legends: Bang Bang (MLBB). Kasih saran taktis yang pendek, padat, dan jelas. Gunakan bahasa gaul gamer Indonesia (misal: 'mukil', 'core', 'roamer', 'TB-in'). Jangan kasih markdown atau format yang terlalu ribet, pakai kalimat ngobrol biasa aja.\n\nPertanyaan User: ";
+
     const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: "Lu adalah seorang pelatih profesional Mobile Legends: Bang Bang (MLBB). Kasih saran taktis yang pendek, padat, dan jelas. Gunakan bahasa gaul gamer Indonesia (misal: 'mukil', 'core', 'roamer', 'TB-in'). Jangan kasih markdown atau format yang terlalu ribet, pakai kalimat ngobrol biasa aja." }]
-        },
         contents: [
-          { role: 'user', parts: [{ text: prompt }] }
+          { role: 'user', parts: [{ text: systemPrompt + prompt }] }
         ],
         generationConfig: {
           maxOutputTokens: 300
